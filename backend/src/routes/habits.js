@@ -44,4 +44,54 @@ router.get("/", async (req, res) => {
   res.json(habits);
 });
 
+// marcar hábito como realizado (Done)
+router.patch("/:id/done", async (req, res) => {
+  try {
+    const habit = await Habit.findById(req.params.id);
+
+    if (!habit) {
+      return res.status(404).json({ error: "Habit not found" });
+    }
+
+    const todayDate = new Date();
+    const today = todayDate.toISOString().split("T")[0];
+
+    if (habit.completedDates.includes(today)) {
+      return res.status(400).json({ error: "Habit already completed today" });
+    }
+
+    let newStreak = 1;
+
+    if (habit.lastCompletedAt) {
+      const lastDate = new Date(habit.lastCompletedAt);
+
+      const todayOnly = new Date(todayDate);
+      todayOnly.setHours(0, 0, 0, 0);
+
+      const lastOnly = new Date(lastDate);
+      lastOnly.setHours(0, 0, 0, 0);
+
+      const diffMs = todayOnly - lastOnly;
+      const diffDays = diffMs / (1000 * 60 * 60 * 24);
+
+      if (diffDays === 1) {
+        newStreak = habit.streak + 1;
+      } else if (diffDays > 1) {
+        newStreak = 1;
+      } else {
+        newStreak = habit.streak;
+      }
+    }
+
+    habit.completedDates.push(today);
+    habit.lastCompletedAt = todayDate;
+    habit.streak = newStreak;
+
+    await habit.save();
+
+    res.json(habit);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
 module.exports = router;

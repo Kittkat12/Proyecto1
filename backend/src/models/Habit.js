@@ -8,8 +8,12 @@ const habitSchema = new mongoose.Schema(
       enum: ["daily", "weekly", "monthly"],
       default: "daily",
     },
-    goal: { type: Number, default: 1, min: 1 }, // meta (ej: 1 vez al día)
+    goal: { type: Number, default: 1, min: 1 },
     isActive: { type: Boolean, default: true },
+
+    streak: { type: Number, default: 0 },
+    completedDates: { type: [String], default: [] },
+    lastCompletedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

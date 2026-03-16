@@ -4,7 +4,7 @@ const mongoose = require("mongoose");
 require("dotenv").config();
 
 const habitsRouter = require("./routes/habits");
-
+const usersRouter = require("./routes/users");
 const app = express();
 
 // Middlewares
@@ -18,7 +18,7 @@ app.get("/", (req, res) => {
 
 // Rutas de hábitos
 app.use("/habits", habitsRouter);
-
+app.use("/users", usersRouter);
 // Arranque con conexión a MongoDB
 async function start() {
   try {

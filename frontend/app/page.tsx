@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchHabits } from "@/features/habits/habitsSlice";
+import { fetchHabits, markHabitDone } from "@/features/habits/habitsSlice";
 import type { AppDispatch, RootState } from "@/lib/store";
 
 export default function Home() {
@@ -14,11 +14,19 @@ export default function Home() {
   useEffect(() => {
     dispatch(fetchHabits());
   }, [dispatch]);
-
+const handleDone = (habitId: string) => {
+  dispatch(markHabitDone(habitId));
+};
+const getProgressPercentage = (streak: number = 0) => {
+  const percentage = (streak / 66) * 100;
+  return Math.min(percentage, 100);
+};
   return (
     <main className="min-h-screen bg-slate-100 px-6 py-10">
       <div className="mx-auto max-w-3xl rounded-3xl bg-white p-8 shadow-lg">
         <h1 className="mb-6 text-4xl font-bold text-slate-800">Mis hábitos</h1>
+
+{error && <p className="mb-4 text-red-600">Error: {error}</p>}
 
         {!loading && !error && items.length === 0 && (
   <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
@@ -62,6 +70,34 @@ export default function Home() {
                   {habit.description}
                 </p>
               )}
+              <p className="mt-3 text-sm text-slate-600">
+  Racha actual: <span className="font-semibold">{habit.streak ?? 0}</span> día(s)
+</p>
+<div className="mt-4">
+  <div className="mb-2 flex items-center justify-between text-sm">
+    <span className="font-medium text-slate-600">Progreso</span>
+    <span className="text-slate-500">
+      {Math.round(getProgressPercentage(habit.streak ?? 0))}%
+    </span>
+  </div>
+
+  <div className="h-3 w-full overflow-hidden rounded-full bg-red-200">
+    <div
+      className="h-full rounded-full bg-yellow-400"
+      style={{ width: `${getProgressPercentage(habit.streak ?? 0)}%` }}
+    />
+  </div>
+</div>
+              <button
+  type="button"
+  onClick={() => {
+    const habitId = habit._id || habit.id;
+    if (habitId) handleDone(habitId);
+  }}
+  className="mt-4 rounded-xl bg-slate-800 px-4 py-2 font-medium text-white transition hover:bg-slate-700"
+>
+  Done
+</button>
             </li>
           ))}
         </ul>

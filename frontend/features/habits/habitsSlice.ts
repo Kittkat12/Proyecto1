@@ -6,6 +6,12 @@ export interface Habit {
   name?: string;
   title?: string;
   description?: string;
+  frequency?: "daily" | "weekly" | "monthly";
+  goal?: number;
+  isActive?: boolean;
+  streak?: number;
+  completedDates?: string[];
+  lastCompletedAt?: string | null;
 }
 
 interface HabitsState {
@@ -20,7 +26,6 @@ const initialState: HabitsState = {
   error: null,
 };
 
-// ✅ Tu backend corre en 3001 y tu ruta es /habits
 const API_URL = "http://localhost:3001/habits";
 
 export const fetchHabits = createAsyncThunk<
@@ -37,13 +42,34 @@ export const fetchHabits = createAsyncThunk<
 
     const data = await response.json();
 
-    // Si backend devuelve arreglo directo: [...]
     if (Array.isArray(data)) return data;
-
-    // Si backend devuelve objeto con habits: { habits: [...] }
     if (Array.isArray(data.habits)) return data.habits;
 
     return [];
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Error desconocido";
+    return thunkAPI.rejectWithValue(message);
+  }
+});
+
+export const markHabitDone = createAsyncThunk<
+  Habit,
+  string,
+  { rejectValue: string }
+>("habits/markHabitDone", async (habitId, thunkAPI) => {
+  try {
+    const response = await fetch(`${API_URL}/${habitId}/done`, {
+      method: "PATCH",
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Error al marcar hábito");
+    }
+
+    return data;
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Error desconocido";
@@ -66,6 +92,22 @@ const habitsSlice = createSlice({
         state.items = action.payload;
       })
       .addCase(fetchHabits.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload ?? "Error desconocido";
+      })
+      .addCase(markHabitDone.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(markHabitDone.fulfilled, (state, action) => {
+        state.loading = false;
+        state.items = state.items.map((habit) =>
+          (habit._id || habit.id) === (action.payload._id || action.payload.id)
+            ? action.payload
+            : habit
+        );
+      })
+      .addCase(markHabitDone.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload ?? "Error desconocido";
       });
