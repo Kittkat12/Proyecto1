@@ -1,20 +1,24 @@
 const express = require("express");
 const Habit = require("../models/Habit");
-
+const authMiddleware = require("../../middleware/authMiddleware");
 const router = express.Router();
 
-// ✅ ALTA: crear hábito
-router.post("/", async (req, res) => {
+// Crear habitos aqui-------------------------
+router.post("/", authMiddleware, async (req, res) => {
   try {
-    const habit = await Habit.create(req.body);
+    const habit = await Habit.create({
+      ...req.body,
+      user: req.user.userId,
+    });
+
     res.status(201).json(habit);
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
 });
 
-// ✅ CAMBIO: actualizar hábito por id
-router.put("/:id", async (req, res) => {
+// Actualizar habito aqui---------------------------
+router.put("/:id", authMiddleware, async (req, res) => {
   try {
     const updated = await Habit.findByIdAndUpdate(req.params.id, req.body, {
       new: true,
@@ -27,8 +31,8 @@ router.put("/:id", async (req, res) => {
   }
 });
 
-// ✅ BAJA: eliminar hábito por id
-router.delete("/:id", async (req, res) => {
+// Eliminar habito*--------------------------------------
+router.delete("/:id", authMiddleware, async (req, res) => {
   try {
     const deleted = await Habit.findByIdAndDelete(req.params.id);
     if (!deleted) return res.status(404).json({ error: "Habit not found" });
@@ -38,14 +42,13 @@ router.delete("/:id", async (req, res) => {
   }
 });
 
-// (extra útil) listar hábitos
-router.get("/", async (req, res) => {
-  const habits = await Habit.find().sort({ createdAt: -1 });
+// AQUI HAY QUE LISTAR HABITOS ----------AQUI ACTUALIZACION EL AUTHMIDDLEWARE----------------------------------------------------------------
+router.get("/", authMiddleware, async (req, res) => {
+  const habits = await Habit.find({ user: req.user.userId }).sort({ createdAt: -1 });
   res.json(habits);
 });
-
-// marcar hábito como realizado (Done)
-router.patch("/:id/done", async (req, res) => {
+//HABITO RELIZADO, BOTON DONE-------------------------------------------------------------------------------
+router.patch("/:id/done", authMiddleware, async (req, res) => {
   try {
     const habit = await Habit.findById(req.params.id);
 
